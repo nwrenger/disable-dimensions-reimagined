@@ -8,25 +8,24 @@ import io.github.nwrenger.disabledimensionsreimagined.config.Dimension;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.IdentifierArgument;
+import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
 
 public final class ToggleCommand {
 
-    private static final SuggestionProvider<CommandSourceStack> DIMENSIONS = (
-        context,
-        builder
-    ) ->
-        SharedSuggestionProvider.suggestResource(
+    private static final SuggestionProvider<CommandSourceStack> DIMENSIONS = SuggestionProviders.serverOnly(
+        (server, context, builder) -> SuggestionContext.suggestResource(
             Common.getConfig()
                 .dimensions.keySet()
                 .stream()
                 .map(Identifier::parse),
             builder
-        );
+        )
+    );
 
     private ToggleCommand() {}
 
