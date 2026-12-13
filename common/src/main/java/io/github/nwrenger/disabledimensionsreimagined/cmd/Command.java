@@ -107,23 +107,6 @@ public final class Command {
         return h;
     }
 
-    public static MutableComponent entry(
-        Component name,
-        @NonNull Component value
-    ) {
-        return Component.literal("▸ ")
-            .withStyle(ChatFormatting.DARK_GRAY)
-            .append(
-                name
-                    .copy()
-                    .withStyle(ChatFormatting.GRAY)
-                    .append(
-                        Component.literal(": ").withStyle(ChatFormatting.GRAY)
-                    )
-            )
-            .append(value);
-    }
-
     @NonNull
     public static ClickEvent openUrl(String url) {
         return new ClickEvent.OpenUrl(Objects.requireNonNull(URI.create(url)));
