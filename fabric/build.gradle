@@ -1,6 +1,6 @@
 plugins {
     id 'multiloader-loader'
-    id 'net.fabricmc.fabric-loom' version '1.19.7'
+    id 'net.fabricmc.fabric-loom'
 }
 dependencies {
     minecraft("com.mojang:minecraft:${minecraft_version}")
