@@ -1,0 +1,67 @@
+plugins {
+    id 'me.modmuss50.mod-publish-plugin' version '2.2.1'
+}
+
+def store = providers.gradleProperty('store').get()
+def loader = providers.gradleProperty('loader').get()
+def minecraftVersion = providers.gradleProperty('minecraftVersion').get()
+def releaseVersion = providers.gradleProperty('releaseVersion').get()
+def artifact = file(providers.gradleProperty('artifact').get())
+def notes = file(providers.gradleProperty('releaseNotes').get())
+def upload = providers.gradleProperty('upload').map { it.toBoolean() }.getOrElse(false)
+
+if (!(store in ['modrinth', 'curseforge']) || !(loader in ['fabric', 'neoforge'])) {
+    throw new GradleException("Unsupported publishing target: ${store}/${loader}")
+}
+
+// Only advertise explicitly supported versions, not the JAR's open-ended loader ranges.
+def extraGameVersions = [
+        '1.21'  : ['1.21.1'],
+        '1.21.9': ['1.21.10'],
+        '26.1'  : ['26.1.1', '26.1.2'],
+        '26.2'  : ['26.3']
+]
+def gameVersions = [minecraftVersion] + extraGameVersions.getOrDefault(minecraftVersion, [])
+def artifactVersion = "${releaseVersion}+${minecraftVersion}-${loader}"
+if (artifact.name != "disable-dimensions-reimagined-${artifactVersion}.jar" || !artifact.isFile() || artifact.length() == 0) {
+    throw new GradleException("Missing or mismatched release JAR for ${artifactVersion}: ${artifact}")
+}
+
+def tokenName = store == 'modrinth' ? 'MODRINTH_TOKEN' : 'CURSEFORGE_TOKEN'
+def token = providers.environmentVariable(tokenName)
+if (upload && !token.getOrElse('').trim()) {
+    throw new GradleException("${tokenName} is required to publish to ${store}")
+}
+
+publishMods {
+    file = artifact
+    changelog = notes.getText('UTF-8')
+    type = STABLE
+    version = artifactVersion
+    displayName = "Disable Dimensions Reimagined ${releaseVersion}+${minecraftVersion} ${loader == 'fabric' ? 'Fabric' : 'NeoForge'}"
+    modLoaders.add(loader)
+    dryRun = !upload
+
+    if (store == 'modrinth') {
+        modrinth {
+            projectId = 'NMaw8WgA'
+            accessToken = token
+            minecraftVersions.addAll(gameVersions)
+            environment = SERVER_ONLY
+            if (loader == 'fabric') {
+                requires('fabric-api')
+            }
+        }
+    } else {
+        curseforge {
+            projectId = '1685334'
+            accessToken = token
+            minecraftVersions.addAll(gameVersions)
+            client = false
+            server = true
+            if (loader == 'fabric') {
+                requires('fabric-api')
+            }
+        }
+    }
+}

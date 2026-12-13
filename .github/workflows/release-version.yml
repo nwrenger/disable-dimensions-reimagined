@@ -13,6 +13,7 @@ on:
         type: choice
         options:
           - main
+          - "26.2"
           - "26.1"
           - 1.21.11
           - 1.21.9
@@ -31,8 +32,11 @@ concurrency:
 
 jobs:
   release:
-    name: Release ${{ inputs.branch }}
+    name: Create GitHub release for ${{ inputs.branch }}
     runs-on: ubuntu-24.04
+    outputs:
+      full_version: ${{ steps.release.outputs.full_version }}
+      minecraft_version: ${{ steps.release.outputs.minecraft_version }}
     env:
       RELEASE_VERSION: ${{ inputs.version }}
 
@@ -165,3 +169,15 @@ jobs:
           body_path: ${{ steps.release_description.outputs.path }}
           fail_on_unmatched_files: true
           files: build/libs/*.jar
+
+  publish-stores:
+    needs: release
+    permissions:
+      contents: read
+    uses: ./.github/workflows/publish-stores.yml
+    with:
+      release_tag: ${{ needs.release.outputs.full_version }}
+      minecraft_versions: ${{ format('["{0}"]', needs.release.outputs.minecraft_version) }}
+    secrets:
+      MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+      CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}

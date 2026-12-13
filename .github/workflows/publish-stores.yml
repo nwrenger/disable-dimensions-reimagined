@@ -1,0 +1,83 @@
+name: Publish to mod stores
+
+on:
+  workflow_call:
+    inputs:
+      release_tag:
+        description: GitHub release containing the JARs and changelog
+        required: true
+        type: string
+      minecraft_versions:
+        description: JSON array of Minecraft versions built for this release
+        required: true
+        type: string
+    secrets:
+      MODRINTH_TOKEN:
+        required: true
+      CURSEFORGE_TOKEN:
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: ${{ matrix.store }} / ${{ matrix.minecraft }} / ${{ matrix.loader }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        store: [modrinth, curseforge]
+        minecraft: ${{ fromJSON(inputs.minecraft_versions) }}
+        loader: [fabric, neoforge]
+
+    steps:
+      - name: Checkout publisher
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Validate Gradle wrapper
+        uses: gradle/actions/wrapper-validation@v6
+
+      - name: Set up JDK
+        uses: actions/setup-java@v5
+        with:
+          java-version: "25"
+          distribution: microsoft
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Download GitHub release asset and changelog
+        id: asset
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          MINECRAFT_VERSION: ${{ matrix.minecraft }}
+          LOADER: ${{ matrix.loader }}
+        run: |
+          release_version=${RELEASE_TAG%%+*}
+          jar="disable-dimensions-reimagined-${release_version}+${MINECRAFT_VERSION}-${LOADER}.jar"
+          gh release download "$RELEASE_TAG" --pattern "$jar" --dir "$RUNNER_TEMP"
+          test -s "$RUNNER_TEMP/$jar"
+          gh release view "$RELEASE_TAG" --json body --jq .body > "$RUNNER_TEMP/release-description.md"
+          printf 'version=%s\njar=%s\n' "$release_version" "$RUNNER_TEMP/$jar" >> "$GITHUB_OUTPUT"
+
+      - name: Publish to ${{ matrix.store }}
+        shell: bash
+        env:
+          MODRINTH_TOKEN: ${{ matrix.store == 'modrinth' && secrets.MODRINTH_TOKEN || '' }}
+          CURSEFORGE_TOKEN: ${{ matrix.store == 'curseforge' && secrets.CURSEFORGE_TOKEN || '' }}
+          STORE: ${{ matrix.store }}
+          LOADER: ${{ matrix.loader }}
+          MINECRAFT_VERSION: ${{ matrix.minecraft }}
+          RELEASE_VERSION: ${{ steps.asset.outputs.version }}
+          JAR: ${{ steps.asset.outputs.jar }}
+        run: |
+          chmod +x ./gradlew
+          ./gradlew -p publishing publishMods \
+            "-Pstore=$STORE" "-Ploader=$LOADER" "-PminecraftVersion=$MINECRAFT_VERSION" \
+            "-PreleaseVersion=$RELEASE_VERSION" "-Partifact=$JAR" \
+            "-PreleaseNotes=$RUNNER_TEMP/release-description.md" -Pupload=true
