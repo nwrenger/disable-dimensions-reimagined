@@ -4,11 +4,13 @@ import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import io.github.nwrenger.disabledimensionsreimagined.Constants;
 import net.minecraft.advancements.AdvancementHolder;
-import net.minecraft.commands.CommandBuildContext;
+import net.minecraft.commands.ParseContext;
+import net.minecraft.commands.arguments.ValidationWrapper;
 import net.minecraft.commands.arguments.item.ItemPredicateArgument;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.PermissionSet;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.Entity;
@@ -214,15 +216,17 @@ public class Condition {
             return false;
         }
 
-        CommandBuildContext context = CommandBuildContext.simple(
+        ParseContext parseContext = new ParseContext.Simple(
+            PermissionSet.NO_PERMISSIONS,
             level.registryAccess(),
-            level.enabledFeatures()
+            level.enabledFeatures(),
+            ValidationWrapper.Provider.IMMEDIATE
         );
 
         try {
             StringReader reader = new StringReader(itemStr);
             ItemPredicateArgument.Result predicate =
-                ItemPredicateArgument.itemPredicate(context).parse(reader);
+                ItemPredicateArgument.INSTANCE.parse(reader, parseContext);
 
             return !reader.canRead() && inventory.hasAnyMatching(predicate);
         } catch (CommandSyntaxException exception) {
