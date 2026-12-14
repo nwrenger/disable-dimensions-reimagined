@@ -35,6 +35,8 @@ When a dimension is disabled, the mod intercepts the teleportation event before 
 
 Determining if a dimension is disabled is done through the `disabled` flag in the config, as well as any optional conditions which can override that flag. The conditions are evaluated as the player/entity attempts to teleport.
 
+To evaluate conditions for entities fairly, the mod checks each entity's owner and passengers. If the owner or all passengers are allowed to enter, the entity can enter the dimension even if it isn't explicitly allowed. However, if the owner or any passenger is blocked, the entity gets also blocked. This allows ender pearls, minecarts, and so on to work for players who are allowed to enter the dimension.
+
 To be grief-resistant and compatible, the mod also has a fallback mechanism which triggers after the player entered the dimension. Then, similar to the predecessor, it teleports the player back to the spawn point or entering location (only for The Nether).
 
 ## Installation
@@ -155,7 +157,7 @@ Each condition requires:
   - `ITEM`: Checks the items inside the entity's inventory. The value is an item ID with an optional item component filter, for example `minecraft:diamond[count=64]`.
   - `PLAYTIME`: Checks the player's playtime. The value is given in seconds, so use a formula like `hours * 60 * 60` for hours. This time only advances while the player is online, so offline time does not count.
   - `SCORE`: Checks the entity's scoreboard scores. The value uses the format `objective_name=score_value`, for example `nether_entries=5`.
-  - `TAG`: Checks the entity's tags. You can give players custom tags, like `enter_nether`.
+  - `TAG`: Checks the entity's tags. You can give players or other entities custom tags, like `enter_nether`.
   - `TEAM`: Checks the entity's team. The value is the team name, for example `red_team`.
 - `value`: The specific value to check against. Its format depends on the selected type.
 - `disabled`: The disabled value which overwrites the current status if the condition applies.
