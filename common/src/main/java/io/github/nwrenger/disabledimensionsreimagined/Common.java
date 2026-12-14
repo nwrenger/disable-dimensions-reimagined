@@ -1,11 +1,8 @@
 package io.github.nwrenger.disabledimensionsreimagined;
 
 import io.github.nwrenger.disabledimensionsreimagined.config.Config;
-import io.github.nwrenger.disabledimensionsreimagined.config.Dimension;
 import io.github.nwrenger.disabledimensionsreimagined.platform.Services;
 import java.util.Objects;
-import net.minecraft.resources.Identifier;
-import net.minecraft.world.entity.Entity;
 
 public class Common {
 
@@ -20,15 +17,6 @@ public class Common {
         Constants.LOG.info(
             "[Disable Dimensions Reimagined] Started successfully"
         );
-    }
-
-    public static boolean isDimensionDisabled(Identifier id, Entity entity) {
-        Dimension dimension = config.getDimension(id);
-        if (dimension == null) {
-            return false;
-        }
-
-        return dimension.isDisabled(entity);
     }
 
     public static Config getConfig() {
