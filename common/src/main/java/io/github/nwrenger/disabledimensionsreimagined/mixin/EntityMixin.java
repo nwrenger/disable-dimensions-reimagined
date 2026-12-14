@@ -1,7 +1,9 @@
 package io.github.nwrenger.disabledimensionsreimagined.mixin;
 
 import io.github.nwrenger.disabledimensionsreimagined.Common;
+import io.github.nwrenger.disabledimensionsreimagined.config.Dimension;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.portal.DimensionTransition;
@@ -29,10 +31,21 @@ public class EntityMixin {
             return;
         }
 
-        if (
-            !Common.isDimensionDisabled(newLevel.dimension().location(), entity)
-        ) {
+        Dimension dimension = Common.getConfig().getDimension(
+            newLevel.dimension().location()
+        );
+        if (dimension == null) {
             return;
+        }
+
+        if (!dimension.isDisabled(entity)) {
+            return;
+        }
+
+        for (Entity passenger : entity.getIndirectPassengers()) {
+            if (passenger instanceof ServerPlayer player) {
+                dimension.denyVfx(player);
+            }
         }
 
         callback.setReturnValue(null);
