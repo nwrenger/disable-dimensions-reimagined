@@ -3,18 +3,10 @@ package io.github.nwrenger.disabledimensionsreimagined.mixin;
 import io.github.nwrenger.disabledimensionsreimagined.Common;
 import io.github.nwrenger.disabledimensionsreimagined.DimensionTravel;
 import io.github.nwrenger.disabledimensionsreimagined.config.Dimension;
-import io.github.nwrenger.disabledimensionsreimagined.config.Message;
 import java.util.Set;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.TextColor;
-import net.minecraft.network.protocol.game.ClientboundSoundEntityPacket;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.phys.Vec3;
@@ -63,7 +55,7 @@ public class ServerPlayerMixin implements DimensionTravel {
             return;
         }
 
-        disabledimensionsreimagined$applyVfx(player, dimension.message);
+        dimension.denyVfx(player);
 
         callback.setReturnValue(null);
     }
@@ -90,7 +82,7 @@ public class ServerPlayerMixin implements DimensionTravel {
                 player.getYRot(),
                 player.getXRot(),
                 from,
-                dimension.message
+                dimension
             );
         } else {
             TeleportTransition transition =
@@ -105,7 +97,7 @@ public class ServerPlayerMixin implements DimensionTravel {
                 transition.yRot(),
                 transition.xRot(),
                 transition.newLevel().dimension(),
-                dimension.message
+                dimension
             );
         }
     }
@@ -116,7 +108,7 @@ public class ServerPlayerMixin implements DimensionTravel {
         float yRot,
         float xRot,
         ResourceKey<Level> to,
-        Message message
+        Dimension dimension
     ) {
         if (this.disabledimensionsreimagined$allowed) {
             return;
@@ -142,40 +134,7 @@ public class ServerPlayerMixin implements DimensionTravel {
             );
         } finally {
             this.disabledimensionsreimagined$allowed = false;
-            this.disabledimensionsreimagined$applyVfx(player, message);
+            dimension.denyVfx(player);
         }
-    }
-
-    private void disabledimensionsreimagined$applyVfx(
-        ServerPlayer player,
-        Message message
-    ) {
-        player.sendOverlayMessage(
-            Component.literal(message.text).withColor(
-                TextColor.parseColor(message.color).result().get().getValue()
-            )
-        );
-
-        player.addEffect(
-            new MobEffectInstance(
-                MobEffects.SLOWNESS,
-                20,
-                5,
-                true,
-                false,
-                false
-            )
-        );
-
-        player.connection.send(
-            new ClientboundSoundEntityPacket(
-                SoundEvents.NOTE_BLOCK_BASS,
-                SoundSource.MASTER,
-                player,
-                1.0F,
-                0.5F,
-                player.getRandom().nextLong()
-            )
-        );
     }
 }
