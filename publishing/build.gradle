@@ -40,6 +40,9 @@ publishMods {
     version = artifactVersion
     displayName = "Disable Dimensions Reimagined ${releaseVersion}+${minecraftVersion} ${loader == 'fabric' ? 'Fabric' : 'NeoForge'}"
     modLoaders.add(loader)
+    if (loader == 'fabric') {
+        modLoaders.add('quilt')
+    }
     dryRun = !upload
 
     if (store == 'modrinth') {
